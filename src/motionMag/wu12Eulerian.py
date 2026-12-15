@@ -6,7 +6,7 @@ import cv2
 
 def wu12EulerianChroma(frames: np.ndarray, alpha: float, level: int, fl: float, fh: float,  sampling_rate: float, chrom_attenuation: float) -> np.ndarray:
     '''
-    Color magnification based on https://people.csail.mit.edu/mrub/evm/
+    Color magnification based on https://people.csail.mit.edu/mrub/papers/vidmag.pdf
     Args:
         frames: Videoframes array with shape of T (frames), h (height), w(width) and c(color)
     '''

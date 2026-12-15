@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "motionMag"                  
-version = "0.1.0a1"                   
+version = "0.1.0a2"                   
 description = "Varying implementations of motion magnification algorithms"
 readme = "README.md"                
 requires-python = ">=3.10"           
