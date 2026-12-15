@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motionMag"                  
+version = "0.1.0a1"                   
+description = "Varying implementations of motion magnification algorithms"
+readme = "README.md"                
+requires-python = ">=3.10"           
+
+dependencies = [
+    "numpy",
+    "opencv-python",
+    "scikit-image"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.urls]
+Homepage = "https://github.com/tudwiglemmel/motionMag"
+Issues = "https://github.com/tudwiglemmel/motionMag/issues"

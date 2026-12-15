@@ -1,0 +1,73 @@
+from __future__ import annotations
+import numpy as np
+from skimage.transform import pyramid_gaussian
+import cv2
+
+
+def wu12EulerianChroma(frames: np.ndarray, alpha: float, level: int, fl: float, fh: float,  sampling_rate: float, chrom_attenuation: float) -> np.ndarray:
+    '''
+    Color magnification based on https://people.csail.mit.edu/mrub/evm/
+    Args:
+        frames: Videoframes array with shape of T (frames), h (height), w(width) and c(color)
+    '''
+    
+    # color magnification
+    frames = frames.copy().astype(np.float32)
+
+    # make gaussian blur stack, one blurred image per frame
+    gaussian_down_stack_frames = gaussian_down_stack(frames, level=level)
+
+    # perform temporal filtering on blurred stack
+    filtered_stack = ideal_bandpass_filter(gaussian_down_stack_frames, fl, fh, samplingRate=sampling_rate)
+
+    # amplify
+    # channel zero is brightness
+    filtered_stack[...,0] *= alpha
+    filtered_stack[...,1] *= (alpha * chrom_attenuation)
+    filtered_stack[...,2] *= (alpha * chrom_attenuation)
+
+    # resize filtered_stack to frames size
+    filtered_resized_stack = np.zeros(frames.shape, dtype=np.float32)
+
+    for frameidx in range(filtered_stack.shape[0]):
+        filtered_resized_stack[frameidx] = cv2.resize(filtered_stack[frameidx], dsize=(frames.shape[2],frames.shape[1]), interpolation=cv2.INTER_CUBIC)
+
+    # add back to original frames
+    frames += filtered_resized_stack
+
+    return frames
+
+def gaussian_down_stack(frames: np.ndarray, level: int):
+
+    outputframes = np.zeros((frames.shape[0], int(frames.shape[1]/2**level), int(frames.shape[2]/2**level), frames.shape[3]))
+    for frameidx in range(frames.shape[0]):
+        #frame by frame
+        outputframes[frameidx] = tuple(pyramid_gaussian(frames[frameidx], max_layer=level, channel_axis=-1))[-1]
+
+    return outputframes
+
+def ideal_bandpass_filter(frames: np.ndarray, wl: float, wh: float, samplingRate: float):
+
+    # for each color channel for each pixel, get the value across the all frames
+    
+    n = frames.shape[0]
+
+    freq = np.array(range(1, n+1))
+    freq = (freq-1)/n*samplingRate;
+
+    mask = (freq > wl) & (freq < wh)
+
+    for colorchannel in range(frames.shape[3]):
+        for pixelX in range(frames.shape[2]):
+            for pixelY in range(frames.shape[1]):
+                
+                #contiuous brightness value for each channel over time
+
+                F = np.fft.fft(frames[:,pixelY,pixelX,colorchannel])
+                
+                F[~mask] = 0
+                
+                # change channel value to filtered one
+                frames[:,pixelY,pixelX,colorchannel] = np.real(np.fft.ifft(F))
+                
+    return frames
