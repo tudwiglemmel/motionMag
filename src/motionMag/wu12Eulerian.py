@@ -1,7 +1,29 @@
 from __future__ import annotations
 import numpy as np
+import skimage
 from skimage.transform import pyramid_gaussian
 import cv2
+
+def wu12EulerianSpatialIIR(frames: np.ndarray, alpha: float, lambda_c: float, r1: float, f2: float, chrom_attenuation, sampling_rate: float)-> np.ndarray:
+    #input is YIQ
+
+    vid_height = frames.shape[1]
+    vid_width = frames.shape[2]
+    channels = frames.shape[3]
+    fr = sampling_rate
+    vidlen = frames.shape[0]
+
+    temp = np.zeros(frames.shape).astype(np.uint8)
+    start_index = 1
+    end_index = vidlen-10
+
+    #first frame
+    temp = frames[0]
+
+    pyr, pyrsize = list(skimage.transform.pyramid_laplacian(temp[:,:,0]))
+
+
+    pass
 
 
 def wu12EulerianChroma(frames: np.ndarray, alpha: float, level: int, fl: float, fh: float,  sampling_rate: float, chrom_attenuation: float) -> np.ndarray:
