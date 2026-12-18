@@ -5,8 +5,36 @@ from skimage.transform import pyramid_gaussian
 import cv2
 
 def wu12EulerianSpatialIIR(frames: np.ndarray, alpha: float, lambda_c: float, r1: float, f2: float, chrom_attenuation, sampling_rate: float)-> np.ndarray:
+
+    #get each laplacian pyramid spatial frequency band via skimage.transform.pyramid_laplacian(temp[:,:,0]))
+    # send each band and channel through ideal_bandpass_filter
+
+    #outframes = np.zeros(frames.shape)
+
+    dataholder = np.zeros((8,) + frames.shape).astype(np.float32) # 8 levels, 300 frames, 380 height...
+
+    for level in range(8):
+        for frameidx in range(frames.shape[0]):
+            for channelidx in range(frames.shape[3]):
+
+                for i in range(0,level+1):
+                    valuetoappend = next(skimage.transform.pyramid_laplacian(frames[frameidx,:,:,channelidx]))
+
+                # print(valuetoappend.shape)
+                # print(dataholder[level,frameidx,:,:,channelidx].shape)
+
+                dataholder[level,frameidx,:,:,channelidx] = valuetoappend
+            print("done with: channel", channelidx, " frameidx: ", frameidx, " level: ", level)
+    
+
+    return dataholder[7,:,:,:,:]
+
+def wu12EulerianSpatialIIR2(frames: np.ndarray, alpha: float, lambda_c: float, r1: float, f2: float, chrom_attenuation, sampling_rate: float)-> np.ndarray:
     #input is YIQ
 
+    #make check for 0 to 255 size, downscale if true
+
+    # extract video info
     vid_height = frames.shape[1]
     vid_width = frames.shape[2]
     channels = frames.shape[3]
@@ -18,9 +46,14 @@ def wu12EulerianSpatialIIR(frames: np.ndarray, alpha: float, lambda_c: float, r1
     end_index = vidlen-10
 
     #first frame
+    # frames in yiq, 0 to 1 scale
     temp = frames[0]
 
     pyr, pyrsize = list(skimage.transform.pyramid_laplacian(temp[:,:,0]))
+
+    for i in range(0,end_index):
+
+        temp = frames[i]
 
 
     pass
