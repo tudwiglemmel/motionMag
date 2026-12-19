@@ -3,6 +3,7 @@ import numpy as np
 import skimage
 from skimage.transform import pyramid_gaussian
 import cv2
+from itertools import islice
 
 def wu12EulerianSpatialIIR(frames: np.ndarray, alpha: float, lambda_c: float, r1: float, f2: float, chrom_attenuation, sampling_rate: float)-> np.ndarray:
 
@@ -17,17 +18,36 @@ def wu12EulerianSpatialIIR(frames: np.ndarray, alpha: float, lambda_c: float, r1
         for frameidx in range(frames.shape[0]):
             for channelidx in range(frames.shape[3]):
 
+                gen = skimage.transform.pyramid_laplacian(frames[frameidx,:,:,channelidx])
                 for i in range(0,level+1):
-                    valuetoappend = next(skimage.transform.pyramid_laplacian(frames[frameidx,:,:,channelidx]))
+                    valuetoappend = next(gen)
 
                 # print(valuetoappend.shape)
                 # print(dataholder[level,frameidx,:,:,channelidx].shape)
 
-                dataholder[level,frameidx,:,:,channelidx] = valuetoappend
+                dataholder[level,frameidx,:,:,channelidx] = skimage.transform.resize(valuetoappend, (frames.shape[1], frames.shape[2]))
             print("done with: channel", channelidx, " frameidx: ", frameidx, " level: ", level)
-    
 
-    return dataholder[7,:,:,:,:]
+    for levelidx in range(dataholder.shape[0]):
+        dataholder[levelidx,:,:,:,:] = ideal_bandpass_filter(dataholder[levelidx,:,:,:,:], r1, f2, sampling_rate)
+
+    dataholder[:,:,:,:,0] *= alpha
+    dataholder[:,:,:,:,1] *= (alpha * chrom_attenuation)
+    dataholder[:,:,:,:,2] *= (alpha * chrom_attenuation)
+
+    def reconstruct_laplacian_pyramid(layers):
+        current = layers[-1].astype(np.float32)
+        for layer in layers[-2::-1]:
+            target_size = (layer.shape[1], layer.shape[0])
+            expanded = cv2.pyrUp(current, dstsize=target_size)
+            current = layer.astype(np.float32) + expanded
+        return current
+
+    for frameidx in range(frames.shape[0]):
+        for channelidx in range(frames.shape[4]):
+            frames[frameidx,:,:,channelidx] = reconstruct_laplacian_pyramid(dataholder[:,frameidx,:,:,channelidx])
+        
+    return frames
 
 def wu12EulerianSpatialIIR2(frames: np.ndarray, alpha: float, lambda_c: float, r1: float, f2: float, chrom_attenuation, sampling_rate: float)-> np.ndarray:
     #input is YIQ
