@@ -49,6 +49,52 @@ def wu12EulerianSpatialIIR(frames: np.ndarray, alpha: float, lambda_c: float, r1
         
     return frames
 
+def wu12EulerianSpatialIIR3(frames: np.ndarray, alpha: float, lambda_c: float, fl: float, fh: float, sampling_rate: float, chrom_attenuation)-> np.ndarray:
+    # iterate level by level, 8 levels/octaves
+    # get all frames at that level
+    # temporally bandpass all frames at that level
+
+    #build datastructure
+    levels = 8
+    pyramid = [] #contains 4d numpy array of various sizes
+    for levelidx in range(0, levels):
+        pyramid.append(np.ndarray(shape=(frames.shape[0], frames.shape[1]//(2**levelidx), frames.shape[2]//(2**levelidx), frames.shape[3]), dtype=np.float32))
+
+    #build pyramid
+    for levelidx in range(levels):
+        for frameidx in range(frames.shape[0]):
+            #laplacian pyramid = level - blurredlevel
+            pyramid[levelidx][frameidx] = buildcertainlaplacianpyramidlevel(frame=frames[frameidx], level=levelidx)
+
+    #temporally filter pyramid
+    #TODO: Enable different filtering at different levels
+    for levelidx in range(levels):
+        pyramid[levelidx] = ideal_bandpass_filter(pyramid[levelidx], fl, fh, sampling_rate)
+        
+    #add back to original image
+    for levelidx in range(levels):
+        for frameidx in range(frames.shape[0]):
+            frames[frameidx] += cv2.resize(pyramid[levelidx][frameidx], (frames.shape[2], frames.shape[1]))
+
+    return frames
+
+def buildcertainlaplacianpyramidlevel(frame: np.ndarray, level: int):
+
+    G = frame.copy()
+    gpA = [G]
+    for i in range(level+1):
+        G = cv2.pyrDown(G)
+        gpA.append(G)
+
+    
+    lpA = [gpA[level]]
+    for i in range((level),0,-1):
+        GE = cv2.pyrUp(gpA[i])
+        L = cv2.subtract(gpA[i-1],GE)
+        lpA.append(L)
+
+    return lpA[level]
+
 def wu12EulerianSpatialIIR2(frames: np.ndarray, alpha: float, lambda_c: float, r1: float, f2: float, chrom_attenuation, sampling_rate: float)-> np.ndarray:
     #input is YIQ
 
